@@ -1,0 +1,13 @@
+--- a/web_ui/src/components/Layout/Navbar.vue
++++ b/web_ui/src/components/Layout/Navbar.vue
+@@ -28,4 +28,10 @@
+         </template>
+         标签管理
+       </a-menu-item>
++      <a-menu-item key="/categories">
++        <template #icon>
++          <icon-layers />
++        </template>
++        分类管理
++      </a-menu-item>
+       <a-menu-item key="/message-tasks">

@@ -1,0 +1,13 @@
+--- a/web.py
++++ b/web.py
+@@ -34,3 +34,4 @@
+ from apis.proxy import router as proxy_router
+ from apis.weread import router as weread_router
++from apis.categories import router as categories_router
+ from views import router as views_router
+@@ -110,4 +110,5 @@
+ api_router.include_router(proxy_router)
+ api_router.include_router(weread_router)
++api_router.include_router(categories_router)
+ 
+ resource_router = APIRouter(prefix="/static")

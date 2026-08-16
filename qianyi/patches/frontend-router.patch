@@ -1,0 +1,17 @@
+--- a/web_ui/src/router/index.ts
++++ b/web_ui/src/router/index.ts
+@@ -129,5 +129,14 @@
+           permissions: ['tag:view'] 
+         }
+       },
++      {
++        path: 'categories',
++        name: 'CategoryList',
++        component: () => import('@/views/category/CategoryList.vue'),
++        meta: {
++          requiresAuth: true,
++          permissions: ['tag:view']
++        }
++      },
+       {
+         path: 'tags/add',

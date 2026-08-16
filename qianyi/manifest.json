@@ -1,0 +1,47 @@
+{
+  "package_name": "werss-category-migration",
+  "package_version": "1.1.0",
+  "prepared_at": "2026-08-16",
+  "source": {
+    "repository": "https://github.com/rachelos/we-mp-rss",
+    "branch": "main",
+    "archive": "https://gh-proxy.com/https://github.com/rachelos/we-mp-rss/archive/refs/heads/main.tar.gz",
+    "commit": null
+  },
+  "copy_root": "files",
+  "direct_copy": [
+    "apis/categories.py",
+    "core/models/mp_category.py",
+    "schemas/categories.py",
+    "verify_categories.py",
+    "web_ui/src/api/category.ts",
+    "web_ui/src/api/categorySubscriptions.ts",
+    "web_ui/src/components/MpCategoryFilter.vue",
+    "web_ui/src/composables/useCategory.ts",
+    "web_ui/src/extensions/categories/SubscriptionCategoryBadge.vue",
+    "web_ui/src/extensions/categories/subscription.ts",
+    "web_ui/src/extensions/subscriptionList.ts",
+    "web_ui/src/types/category.ts",
+    "web_ui/src/views/category/CategoryList.vue"
+  ],
+  "integration_files": [
+    "core/models/__init__.py",
+    "web.py",
+    "web_ui/src/components/Layout/Navbar.vue",
+    "web_ui/src/router/index.ts",
+    "web_ui/src/views/article/ArticleListDesktop.vue",
+    "web_ui/src/views/article/ArticleListMobile.vue"
+  ],
+  "excluded_files": [
+    "driver/playwright_driver.py",
+    "web_ui/.env.development",
+    "static/weread_qrcode.png"
+  ],
+  "verification": {
+    "static": [
+      ".venv/bin/python -m py_compile apis/categories.py",
+      "cd web_ui && npm run build"
+    ],
+    "api": "WERSS_USERNAME=... WERSS_PASSWORD=... .venv/bin/python qianyi/files/verify_categories.py"
+  }
+}
