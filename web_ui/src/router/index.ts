@@ -131,6 +131,15 @@ const routes = [
         }
       },
       {
+        path: 'categories',
+        name: 'CategoryList',
+        component: () => import('@/views/category/CategoryList.vue'),
+        meta: {
+          requiresAuth: true,
+          permissions: ['tag:view']
+        }
+      },
+      {
         path: 'tags/add',
         name: 'TagAdd',
         component: () => import('@/views/TagForm.vue'),

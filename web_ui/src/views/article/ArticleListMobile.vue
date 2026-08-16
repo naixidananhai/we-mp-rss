@@ -102,6 +102,7 @@
         <a-radio value="active" style="flex: 1; text-align: center;">启用</a-radio>
         <a-radio value="disabled" style="flex: 1; text-align: center;">停用</a-radio>
       </a-radio-group>
+      <SubscriptionCategoryFilter v-model="activeCategoryId" :categories="categories" />
     </div>
     <div class="mp-list-container" @scroll="handleMpScroll">
       <a-list :data="mpList" :loading="mpLoading && !mpLoadingMore" bordered>
@@ -110,9 +111,12 @@
             style="display: flex; align-items: center; justify-content: flex-start; text-align: left;">
             <div style="display: flex; align-items: center; flex: 1;">
               <img :src="Avatar(item.avatar)" width="40" style="float:left;margin-right:1rem;"/>
-              <a-typography-text style="line-height:40px;margin-left:1rem;" strong :style="{ opacity: item.status === 0 ? 0.5 : 1 }">
-                {{ item.name || item.mp_name }}
-              </a-typography-text>
+              <div class="mp-list-item-copy">
+                <a-typography-text strong :style="{ opacity: item.status === 0 ? 0.5 : 1 }">
+                  {{ item.name || item.mp_name }}
+                </a-typography-text>
+                <SubscriptionCategoryBadge :item="item" :featured-id="FEATURED_MP_ID" />
+              </div>
             </div>
             <a-space v-if="activeMpId === item.id && item.id != ''">
               <a-button size="mini" type="text" @click="$event.stopPropagation(); copyMpId(item.id)">
@@ -184,10 +188,12 @@ import { Avatar } from '@/utils/constants'
 import { ref, onMounted, computed, watch } from 'vue'
 import { IconCheck, IconClose, IconStop, IconPlayArrow, IconCopy, IconStar, IconStarFill } from '@arco-design/web-vue/es/icon'
 import { getArticles, getArticleDetail,getPrevArticle,getNextArticle,toggleArticleReadStatus,toggleArticleFavoriteStatus } from '@/api/article'
-import { getSubscriptions, toggleMpStatus as toggleMpStatusApi } from '@/api/subscription'
+import { toggleMpStatus as toggleMpStatusApi } from '@/api/subscription'
+import { SubscriptionCategoryBadge, SubscriptionCategoryFilter, useSubscriptionListExtension } from '@/extensions/subscriptionList'
 import { Message } from '@arco-design/web-vue'
 import { ProxyImage } from '@/utils/constants'
 const articles = ref([])
+const FEATURED_MP_ID = 'MP_WXS_FEATURED_ARTICLES'
 const loading = ref(false)
 const mpList = ref([])
 const mpLoading = ref(false)
@@ -196,6 +202,14 @@ const searchText = ref('')
 const mpListVisible = ref(false)
 const mpFilterType = ref('all') // 'active' | 'disabled' | 'all'
 const mpSearchText = ref('')
+const {
+  categories,
+  activeCategoryId,
+  fetchCategories,
+  fetchSubscriptionMps,
+  decorateSubscription,
+  shouldShowSystemEntries
+} = useSubscriptionListExtension()
 
 // 公众号列表分页状态
 const mpPagination = ref({
@@ -341,6 +355,12 @@ watch(mpFilterType, () => {
   mpHasMore.value = true
   fetchMpList()
 })
+watch(activeCategoryId, () => {
+  mpPagination.value.current = 1
+  mpList.value = []
+  mpHasMore.value = true
+  fetchMpList()
+})
 
 // 公众号搜索
 const handleMpSearch = () => {
@@ -400,13 +420,10 @@ const fetchMpList = async (isLoadMore = false) => {
     }
     // 'all' 时不传 status 参数
 
-    // 选择"全部"时，第一页请求少2条（因为会添加"全部"选项，后端也会添加"精选文章"）
-    const isFirstPage = mpPagination.value.current === 1
-    const adjustedPageSize = mpFilterType.value === 'all' && isFirstPage
-      ? mpPagination.value.pageSize - 2
-      : mpPagination.value.pageSize
+    // 系统入口只在前端插入，不调整后端分页大小，避免滚动分页跳过公众号。
+    const adjustedPageSize = mpPagination.value.pageSize
 
-    const res = await getSubscriptions({
+    const res = await fetchSubscriptionMps({
       page: mpPagination.value.current - 1,
       pageSize: adjustedPageSize,
       status: statusParam,
@@ -418,15 +435,16 @@ const fetchMpList = async (isLoadMore = false) => {
       name: item.name || item.mp_name,
       avatar: item.avatar || item.mp_cover || '',
       mp_intro: item.mp_intro || item.mp_intro || '',
-      status: item.status ?? 1
+      status: item.status ?? 1,
+      ...decorateSubscription(item)
     }))
 
     if (isLoadMore) {
       mpList.value = [...mpList.value, ...newItems]
     } else {
       mpList.value = newItems
-      // 只在筛选全部且无搜索时添加'全部'选项
-      if (mpFilterType.value === 'all' && !mpSearchText.value) {
+      // 只在浏览全部分类且无搜索时添加“全部”选项。
+      if (shouldShowSystemEntries(mpFilterType.value, mpSearchText.value)) {
         mpList.value.unshift({
           id: '',
           name: '全部',
@@ -552,6 +570,7 @@ const copyMpId = async (mpId: string) => {
 }
 
 onMounted(() => {
+  fetchCategories()
   fetchMpList()
   fetchArticles()
 })

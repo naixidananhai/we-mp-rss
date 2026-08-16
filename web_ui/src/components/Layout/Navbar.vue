@@ -29,6 +29,12 @@
         </template>
         标签管理
       </a-menu-item>
+      <a-menu-item key="/categories">
+        <template #icon>
+          <icon-layers />
+        </template>
+        分类管理
+      </a-menu-item>
       <a-menu-item key="/message-tasks">
         <template #icon>
           <icon-notification />

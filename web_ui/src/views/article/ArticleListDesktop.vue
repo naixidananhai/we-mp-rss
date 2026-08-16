@@ -39,6 +39,7 @@
                 <a-radio value="disabled" style="flex: 1; text-align: center;">停用</a-radio>
               </a-radio-group>
             </div>
+            <SubscriptionCategoryFilter v-model="activeCategoryId" :categories="categories" />
             <a-list :data="mpList" :loading="mpLoading" bordered>
               <template #item="{ item, index }">
                 <a-popover trigger="hover" position="right" :content-style="{ padding: '12px', minWidth: '200px', maxWidth: '300px' }">
@@ -46,9 +47,12 @@
                     style="padding: 8px 6px; cursor: pointer; display: flex; align-items: center; justify-content: space-between;">
                     <div style="display: flex; align-items: center;">
                       <img :src="Avatar(item.avatar)" width="40" style="float:left;margin-right:1rem;" />
-                      <a-typography-text strong style="line-height:32px;" :style="{ opacity: item.status === 0 ? 0.5 : 1 }">
-                        {{ (item.name || item.mp_name).length > 12 ? (item.name || item.mp_name).substring(0, 12) + '...' : (item.name || item.mp_name) }}
-                      </a-typography-text>
+                      <div class="mp-list-item-copy">
+                        <a-typography-text strong :style="{ opacity: item.status === 0 ? 0.5 : 1 }">
+                          {{ (item.name || item.mp_name).length > 12 ? (item.name || item.mp_name).substring(0, 12) + '...' : (item.name || item.mp_name) }}
+                        </a-typography-text>
+                        <SubscriptionCategoryBadge :item="item" :featured-id="FEATURED_MP_ID" />
+                      </div>
                     </div>
                   </a-list-item>
                   <template #content>
@@ -357,7 +361,8 @@ import { IconApps, IconAtt, IconDelete, IconEdit, IconEye, IconRefresh, IconScan
 import { getArticles, deleteArticle as deleteArticleApi, ClearArticle, ClearDuplicateArticle, getArticleDetail, getRefreshArticleTaskStatus, refreshArticle as refreshArticleApi, toggleArticleFavoriteStatus, toggleArticleReadStatus, cleanOldArticles } from '@/api/article'
 import { ExportOPML, ExportMPS, ImportMPS } from '@/api/export'
 import ExportModal from '@/components/ExportModal.vue'
-import { addFeaturedArticle, getFeaturedArticleTaskStatus, getSubscriptions, UpdateMps, toggleMpStatus as toggleMpStatusApi } from '@/api/subscription'
+import { addFeaturedArticle, getFeaturedArticleTaskStatus, UpdateMps, toggleMpStatus as toggleMpStatusApi } from '@/api/subscription'
+import { SubscriptionCategoryBadge, SubscriptionCategoryFilter, useSubscriptionListExtension } from '@/extensions/subscriptionList'
 import { inject } from 'vue'
 import { Message, Modal } from '@arco-design/web-vue'
 import { formatDateTime, formatTimestamp } from '@/utils/date'
@@ -388,6 +393,14 @@ const mpFilterType = ref('all') // 'active' | 'disabled' | 'all'
 const searchText = ref('')
 const filterStatus = ref('')
 const mpSearchText = ref('')
+const {
+  categories,
+  activeCategoryId,
+  fetchCategories,
+  fetchSubscriptionMps,
+  decorateSubscription,
+  shouldShowSystemEntries
+} = useSubscriptionListExtension()
 const articleFilterType = ref('') // 单选筛选: 'favorite' | 'has_content' | 'no_content' | 'updating' | 'deleted'
 const featuredArticleModalVisible = ref(false)
 const featuredArticleUrl = ref('')
@@ -734,6 +747,10 @@ const handleMpSearch = () => {
 
 // 监听筛选类型变化，重置分页并重新请求
 watch(mpFilterType, () => {
+  mpPagination.value.current = 1
+  fetchMpList()
+})
+watch(activeCategoryId, () => {
   mpPagination.value.current = 1
   fetchMpList()
 })
@@ -1272,6 +1289,7 @@ const handleExportShow = async () => {
 onMounted(() => {
   console.log('组件挂载，开始获取数据')
   initIssourceUrl() // 初始化 issourceUrl 值
+  fetchCategories()
   fetchMpList().then(() => {
     console.log('公众号列表获取完成')
     fetchArticles()
@@ -1293,7 +1311,7 @@ const fetchMpList = async () => {
     // 'all' 时不传 status 参数
 
 
-    const res = await getSubscriptions({
+    const res = await fetchSubscriptionMps({
       page: mpPagination.value.current - 1,
       pageSize: mpPagination.value.pageSize,
       kw: mpSearchText.value,
@@ -1306,10 +1324,11 @@ const fetchMpList = async () => {
       avatar: item.avatar || item.mp_cover || '',
       mp_intro: item.mp_intro || item.mp_intro || '',
       article_count: item.article_count || 0,
-      status: item.status ?? 1
+      status: item.status ?? 1,
+      ...decorateSubscription(item)
     }))
-    // 只在筛选全部且无搜索时添加'全部'和'精选文章'选项
-    if (mpFilterType.value === 'all' && !mpSearchText.value) {
+    // 只有浏览全部分类且无搜索时才添加系统入口。
+    if (shouldShowSystemEntries(mpFilterType.value, mpSearchText.value)) {
       // 添加精选文章选项
       mpList.value.unshift({
         id: FEATURED_MP_ID,
@@ -1541,6 +1560,14 @@ const toggleFavoriteStatus = async (record: any) => {
 </script>
 
 <style scoped>
+.mp-list-item-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 2px;
+}
+
 .article-list {
   width: 100%;
   height: 100%;

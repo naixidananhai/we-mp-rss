@@ -16,5 +16,7 @@ from .cascade_node import CascadeNode, CascadeSyncLog
 from .cascade_task_allocation import CascadeTaskAllocation
 # 导入过滤规则模型
 from .filter_rule import FilterRule
+# 导入公众号分类模型（本地扩展，与上游解耦）
+from .mp_category import MpCategory, MpCategoryMember
 # 导入基础模型
 from .base import *
