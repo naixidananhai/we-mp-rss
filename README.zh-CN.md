@@ -393,5 +393,10 @@ DELETE /api/filter-rules/{rule_id}
   mysql+pymysql://<username>:<password>@<host>/<database>?charset=utf8mb4
   ```
 
+## 本地扩展维护
+
+本项目的公众号分类功能、迁移文件以及上游同步说明见
+[qianyi/qianyi.md](qianyi/qianyi.md)。
+
 
 [Star History Chart]: https://api.star-history.com/svg?repos=rachelos/we-mp-rss&type=Timeline
